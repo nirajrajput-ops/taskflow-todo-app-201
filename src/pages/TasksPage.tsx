@@ -37,6 +37,16 @@ export const TasksPage: React.FC = () => {
     const currentSort = searchParams.get('sort');
     if (currentSort && currentSort !== 'createdAt') params.set('sort', currentSort);
     setSearchParams(params, { replace: true });
+
+    if (typeof pendo !== 'undefined') {
+      pendo.track('task_search_executed', {
+        searchQuery: newFilter.search ? 'true' : 'false',
+        statusFilter: newFilter.status,
+        priorityFilter: newFilter.priority,
+        categoryFilter: newFilter.categoryId,
+        sortOrder: currentSort || 'createdAt',
+      });
+    }
   }, [searchParams, setSearchParams]);
 
   const setSort = useCallback((newSort: TaskSort) => {
@@ -120,7 +130,23 @@ export const TasksPage: React.FC = () => {
 
   const handleDeleteConfirm = () => {
     if (deleteTaskId) {
+      const taskToDelete = tasks.find(t => t.id === deleteTaskId);
+
       deleteTask(deleteTaskId);
+
+      if (typeof pendo !== 'undefined' && taskToDelete) {
+        pendo.track('task_deleted', {
+          taskId: taskToDelete.id,
+          taskStatus: taskToDelete.status,
+          priority: taskToDelete.priority,
+          categoryId: taskToDelete.categoryId,
+          hadSubtasks: taskToDelete.subtasks.length > 0,
+          subtaskCount: taskToDelete.subtasks.length,
+          wasOverdue: isOverdue(taskToDelete.dueDate, taskToDelete.dueTime, taskToDelete.status),
+          source: 'tasks_page',
+        });
+      }
+
       showToast('Task deleted', 'success');
       setDeleteTaskId(null);
     }

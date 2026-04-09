@@ -74,10 +74,22 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   };
 
   const markAllAsRead = () => {
+    if (typeof pendo !== 'undefined') {
+      pendo.track('notifications_mark_all_read', {
+        totalNotifications: notifications.length,
+        unreadCount: notifications.filter(n => !n.read).length,
+      });
+    }
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   };
 
   const clearNotifications = () => {
+    if (typeof pendo !== 'undefined') {
+      pendo.track('notifications_cleared', {
+        notificationCount: notifications.length,
+        unreadCount: notifications.filter(n => !n.read).length,
+      });
+    }
     setNotifications([]);
   };
 
@@ -105,6 +117,17 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
               'reminder'
             );
             markReminderTriggered(task.id);
+
+            if (typeof pendo !== 'undefined') {
+              pendo.track('reminder_triggered', {
+                taskId: task.id,
+                taskTitle: task.title,
+                reminderType: task.reminder,
+                dueDate: task.dueDate || '',
+                dueTime: task.dueTime || '',
+                browserNotificationPermission: 'Notification' in window ? Notification.permission : 'unsupported',
+              });
+            }
           }
 
           // Check for overdue (only notify once per task per session)
@@ -119,6 +142,18 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
                 `Task "${task.title}" is overdue!`,
                 'overdue'
               );
+
+              if (typeof pendo !== 'undefined') {
+                pendo.track('overdue_notification_triggered', {
+                  taskId: task.id,
+                  taskTitle: task.title,
+                  dueDate: task.dueDate || '',
+                  dueTime: task.dueTime || '',
+                  priority: task.priority,
+                  categoryId: task.categoryId,
+                  browserNotificationPermission: 'Notification' in window ? Notification.permission : 'unsupported',
+                });
+              }
             }
           }
         }

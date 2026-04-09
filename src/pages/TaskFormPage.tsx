@@ -43,10 +43,40 @@ export const TaskFormPage: React.FC = () => {
         ...taskData,
         updatedAt: new Date().toISOString(),
       });
+
+      if (typeof pendo !== 'undefined') {
+        pendo.track('task_updated', {
+          taskId: existingTask.id,
+          priority: taskData.priority,
+          categoryId: taskData.categoryId,
+          hasDueDate: !!taskData.dueDate,
+          hasDueTime: !!taskData.dueTime,
+          reminderType: taskData.reminder,
+          subtaskCount: taskData.subtasks.length,
+          fieldsChanged: Object.keys(taskData).filter(
+            key => (taskData as Record<string, unknown>)[key] !== (existingTask as Record<string, unknown>)[key]
+          ).join(','),
+        });
+      }
+
       showToast('Task updated successfully!', 'success');
       navigate(`/tasks/${existingTask.id}`);
     } else {
       addTask(taskData);
+
+      if (typeof pendo !== 'undefined') {
+        pendo.track('task_created', {
+          priority: taskData.priority,
+          categoryId: taskData.categoryId,
+          hasDueDate: !!taskData.dueDate,
+          hasDueTime: !!taskData.dueTime,
+          reminderType: taskData.reminder,
+          subtaskCount: taskData.subtasks.length,
+          descriptionLength: taskData.description.length,
+          source: 'task_form',
+        });
+      }
+
       showToast('Task created successfully!', 'success');
       navigate('/tasks');
     }

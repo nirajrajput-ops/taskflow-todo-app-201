@@ -188,10 +188,37 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const toggleTaskStatus = (taskId: string) => {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (task && task.status === 'pending' && typeof pendo !== 'undefined') {
+      pendo.track('task_completed', {
+        taskId: task.id,
+        priority: task.priority,
+        categoryId: task.categoryId,
+        hadDueDate: !!task.dueDate,
+        wasOverdue: task.dueDate ? new Date(task.dueDate) < new Date() : false,
+        subtaskCount: task.subtasks.length,
+        completedSubtaskCount: task.subtasks.filter(s => s.completed).length,
+        source: window.location.pathname,
+      });
+    }
     dispatch({ type: 'TOGGLE_TASK_STATUS', payload: taskId });
   };
 
   const toggleSubtask = (taskId: string, subtaskId: string) => {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (task && typeof pendo !== 'undefined') {
+      const subtask = task.subtasks.find(s => s.id === subtaskId);
+      const newCompleted = subtask ? !subtask.completed : false;
+      const completedCount = task.subtasks.filter(s => s.completed).length + (newCompleted ? 1 : -1);
+      pendo.track('subtask_toggled', {
+        taskId: taskId,
+        subtaskId: subtaskId,
+        newStatus: newCompleted ? 'completed' : 'pending',
+        completedSubtasks: completedCount,
+        totalSubtasks: task.subtasks.length,
+        allSubtasksComplete: completedCount === task.subtasks.length,
+      });
+    }
     dispatch({ type: 'TOGGLE_SUBTASK', payload: { taskId, subtaskId } });
   };
 
