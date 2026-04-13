@@ -43,10 +43,47 @@ export const TaskFormPage: React.FC = () => {
         ...taskData,
         updatedAt: new Date().toISOString(),
       });
+
+      if (typeof pendo !== 'undefined') {
+        const fieldsChanged: string[] = [];
+        if (taskData.title !== existingTask.title) fieldsChanged.push('title');
+        if (taskData.priority !== existingTask.priority) fieldsChanged.push('priority');
+        if (taskData.categoryId !== existingTask.categoryId) fieldsChanged.push('categoryId');
+        if (taskData.dueDate !== existingTask.dueDate) fieldsChanged.push('dueDate');
+        if (taskData.dueTime !== existingTask.dueTime) fieldsChanged.push('dueTime');
+        if (taskData.reminder !== existingTask.reminder) fieldsChanged.push('reminder');
+        if (taskData.description !== existingTask.description) fieldsChanged.push('description');
+
+        pendo.track('task_updated', {
+          taskId: existingTask.id,
+          priority: taskData.priority,
+          categoryId: taskData.categoryId,
+          hasDueDate: !!taskData.dueDate,
+          hasDueTime: !!taskData.dueTime,
+          reminderType: taskData.reminder,
+          subtaskCount: taskData.subtasks.length,
+          fieldsChanged: fieldsChanged.join(','),
+        });
+      }
+
       showToast('Task updated successfully!', 'success');
       navigate(`/tasks/${existingTask.id}`);
     } else {
       addTask(taskData);
+
+      if (typeof pendo !== 'undefined') {
+        pendo.track('task_created', {
+          title: taskData.title,
+          priority: taskData.priority,
+          categoryId: taskData.categoryId,
+          hasDueDate: !!taskData.dueDate,
+          hasDueTime: !!taskData.dueTime,
+          reminderType: taskData.reminder,
+          subtaskCount: taskData.subtasks.length,
+          hasDescription: !!taskData.description,
+        });
+      }
+
       showToast('Task created successfully!', 'success');
       navigate('/tasks');
     }

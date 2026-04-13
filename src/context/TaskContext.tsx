@@ -188,10 +188,57 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const toggleTaskStatus = (taskId: string) => {
+    const task = state.tasks.find(t => t.id === taskId);
+
+    if (typeof pendo !== 'undefined' && task) {
+      if (task.status === 'pending') {
+        const completedSubtaskCount = task.subtasks.filter(s => s.completed).length;
+        const timeToComplete = task.createdAt
+          ? Math.round((Date.now() - new Date(task.createdAt).getTime()) / 60000)
+          : 0;
+
+        pendo.track('task_completed', {
+          taskId,
+          taskPriority: task.priority,
+          categoryId: task.categoryId,
+          hadDueDate: !!task.dueDate,
+          wasOverdue: !!task.dueDate && new Date(task.dueDate).getTime() < Date.now(),
+          subtaskCount: task.subtasks.length,
+          completedSubtaskCount,
+          timeToComplete,
+        });
+      } else if (task.status === 'completed') {
+        const timeSinceCompletion = task.completedAt
+          ? Math.round((Date.now() - new Date(task.completedAt).getTime()) / 60000)
+          : 0;
+
+        pendo.track('task_reopened', {
+          taskId,
+          taskPriority: task.priority,
+          categoryId: task.categoryId,
+          timeSinceCompletion,
+        });
+      }
+    }
+
     dispatch({ type: 'TOGGLE_TASK_STATUS', payload: taskId });
   };
 
   const toggleSubtask = (taskId: string, subtaskId: string) => {
+    const task = state.tasks.find(t => t.id === taskId);
+    const subtask = task?.subtasks.find(s => s.id === subtaskId);
+
+    if (typeof pendo !== 'undefined' && task && subtask && !subtask.completed) {
+      const completedSubtasks = task.subtasks.filter(s => s.completed).length + 1;
+      pendo.track('subtask_completed', {
+        taskId,
+        subtaskId,
+        totalSubtasks: task.subtasks.length,
+        completedSubtasks,
+        isAllSubtasksComplete: completedSubtasks === task.subtasks.length,
+      });
+    }
+
     dispatch({ type: 'TOGGLE_SUBTASK', payload: { taskId, subtaskId } });
   };
 

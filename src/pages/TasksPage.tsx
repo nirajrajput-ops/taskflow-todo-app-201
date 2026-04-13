@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
@@ -110,6 +110,32 @@ export const TasksPage: React.FC = () => {
     return result;
   }, [tasks, filter, sort]);
 
+  // Track search/filter usage with debounce
+  const searchTrackTimeout = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => {
+    const hasActiveFilter =
+      filter.search || filter.status !== 'all' || filter.priority !== 'all' || filter.categoryId !== 'all';
+
+    if (!hasActiveFilter) return;
+
+    clearTimeout(searchTrackTimeout.current);
+    searchTrackTimeout.current = setTimeout(() => {
+      if (typeof pendo !== 'undefined') {
+        pendo.track('task_search_executed', {
+          searchQuery: filter.search ? filter.search.substring(0, 100) : '',
+          statusFilter: filter.status,
+          priorityFilter: filter.priority,
+          categoryFilter: filter.categoryId,
+          sortOrder: sort,
+          resultsCount: filteredTasks.length,
+          totalTaskCount: tasks.length,
+        });
+      }
+    }, 500);
+
+    return () => clearTimeout(searchTrackTimeout.current);
+  }, [filter, sort, filteredTasks.length, tasks.length]);
+
   const handleToggleStatus = (taskId: string) => {
     toggleTaskStatus(taskId);
     const task = tasks.find(t => t.id === taskId);
@@ -120,7 +146,21 @@ export const TasksPage: React.FC = () => {
 
   const handleDeleteConfirm = () => {
     if (deleteTaskId) {
+      const taskToDelete = tasks.find(t => t.id === deleteTaskId);
+
       deleteTask(deleteTaskId);
+
+      if (typeof pendo !== 'undefined' && taskToDelete) {
+        pendo.track('task_deleted', {
+          taskId: deleteTaskId,
+          taskStatus: taskToDelete.status,
+          taskPriority: taskToDelete.priority,
+          categoryId: taskToDelete.categoryId,
+          hadSubtasks: taskToDelete.subtasks.length > 0,
+          source: 'tasks_page',
+        });
+      }
+
       showToast('Task deleted', 'success');
       setDeleteTaskId(null);
     }
