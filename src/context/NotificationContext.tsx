@@ -153,7 +153,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
                   ? Math.round((Date.now() - new Date(task.dueDate).getTime()) / 60000)
                   : 0;
 
-                pendo.track('overdue_notification_triggered', {
+                pendo.track('overdue_task_detected', {
                   taskId: task.id,
                   taskTitle: task.title,
                   dueDate: task.dueDate || '',

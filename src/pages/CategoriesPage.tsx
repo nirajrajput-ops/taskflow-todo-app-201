@@ -107,7 +107,7 @@ export const CategoriesPage: React.FC = () => {
     deleteCategory(deleteModalCategory.id, reassignCategoryId);
 
     if (typeof pendo !== 'undefined') {
-      pendo.track('category_deleted_with_reassignment', {
+      pendo.track('category_deleted', {
         deletedCategoryId: deleteModalCategory.id,
         deletedCategoryName: deleteModalCategory.name,
         reassignToCategoryId: reassignCategoryId,

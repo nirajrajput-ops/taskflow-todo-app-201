@@ -110,6 +110,33 @@ export const TasksPage: React.FC = () => {
     return result;
   }, [tasks, filter, sort]);
 
+  // Track filter/sort changes (not initial render)
+  const prevFilterRef = useRef<TaskFilter>(filter);
+  const prevSortRef = useRef<TaskSort>(sort);
+  useEffect(() => {
+    const filterChanged =
+      prevFilterRef.current.status !== filter.status ||
+      prevFilterRef.current.priority !== filter.priority ||
+      prevFilterRef.current.categoryId !== filter.categoryId;
+    const sortChanged = prevSortRef.current !== sort;
+
+    if (filterChanged || sortChanged) {
+      if (typeof pendo !== 'undefined') {
+        pendo.track('task_filters_applied', {
+          statusFilter: filter.status,
+          priorityFilter: filter.priority,
+          categoryFilter: filter.categoryId,
+          sortBy: sort,
+          resultsCount: filteredTasks.length,
+          hasSearchQuery: !!filter.search,
+        });
+      }
+    }
+
+    prevFilterRef.current = filter;
+    prevSortRef.current = sort;
+  }, [filter, sort, filteredTasks.length]);
+
   // Track search/filter usage with debounce
   const searchTrackTimeout = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => {
