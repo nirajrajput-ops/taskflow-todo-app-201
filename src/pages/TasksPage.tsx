@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
@@ -109,6 +109,29 @@ export const TasksPage: React.FC = () => {
 
     return result;
   }, [tasks, filter, sort]);
+
+  const prevFilterRef = useRef(filter);
+  const prevSortRef = useRef(sort);
+  useEffect(() => {
+    const filterChanged =
+      prevFilterRef.current.status !== filter.status ||
+      prevFilterRef.current.priority !== filter.priority ||
+      prevFilterRef.current.categoryId !== filter.categoryId;
+    const sortChanged = prevSortRef.current !== sort;
+
+    if ((filterChanged || sortChanged) && typeof pendo !== 'undefined') {
+      pendo.track('task_filters_applied', {
+        statusFilter: filter.status,
+        priorityFilter: filter.priority,
+        categoryFilter: filter.categoryId,
+        sortBy: sort,
+        resultsCount: filteredTasks.length,
+        hasSearchQuery: !!filter.search,
+      });
+    }
+    prevFilterRef.current = filter;
+    prevSortRef.current = sort;
+  }, [filter.status, filter.priority, filter.categoryId, sort, filteredTasks.length, filter.search]);
 
   const handleToggleStatus = (taskId: string) => {
     toggleTaskStatus(taskId);

@@ -188,10 +188,55 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const toggleTaskStatus = (taskId: string) => {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (task && typeof pendo !== 'undefined') {
+      if (task.status === 'pending') {
+        const completedSubtaskCount = task.subtasks.filter(s => s.completed).length;
+        const timeToComplete = task.createdAt
+          ? Math.round((Date.now() - new Date(task.createdAt).getTime()) / 1000)
+          : null;
+        pendo.track('task_completed', {
+          taskId: task.id,
+          priority: task.priority,
+          categoryId: task.categoryId,
+          hadDueDate: !!task.dueDate,
+          wasOverdue: !!(task.dueDate && new Date(task.dueDate) < new Date()),
+          subtaskCount: task.subtasks.length,
+          completedSubtaskCount,
+          timeToComplete,
+        });
+      } else {
+        const timeSinceCompletion = task.completedAt
+          ? Math.round((Date.now() - new Date(task.completedAt).getTime()) / 1000)
+          : null;
+        pendo.track('task_reopened', {
+          taskId: task.id,
+          priority: task.priority,
+          categoryId: task.categoryId,
+          previousCompletedAt: task.completedAt,
+          timeSinceCompletion,
+        });
+      }
+    }
     dispatch({ type: 'TOGGLE_TASK_STATUS', payload: taskId });
   };
 
   const toggleSubtask = (taskId: string, subtaskId: string) => {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (task && typeof pendo !== 'undefined') {
+      const subtask = task.subtasks.find(s => s.id === subtaskId);
+      if (subtask && !subtask.completed) {
+        const completedBefore = task.subtasks.filter(s => s.completed).length;
+        const completedSubtasks = completedBefore + 1;
+        pendo.track('subtask_completed', {
+          taskId,
+          subtaskId,
+          totalSubtasks: task.subtasks.length,
+          completedSubtasks,
+          allSubtasksComplete: completedSubtasks === task.subtasks.length,
+        });
+      }
+    }
     dispatch({ type: 'TOGGLE_SUBTASK', payload: { taskId, subtaskId } });
   };
 

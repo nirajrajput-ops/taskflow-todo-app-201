@@ -52,6 +52,13 @@ export const CategoriesPage: React.FC = () => {
     }
 
     addCategory(newCategoryName.trim(), newCategoryColor);
+    if (typeof pendo !== 'undefined') {
+      pendo.track('category_created', {
+        categoryName: newCategoryName.trim(),
+        categoryColor: newCategoryColor,
+        totalCategoriesAfterCreation: categories.length + 1,
+      });
+    }
     showToast('Category created successfully!', 'success');
     resetForm();
     setShowAddModal(false);
@@ -76,6 +83,15 @@ export const CategoriesPage: React.FC = () => {
       name: newCategoryName.trim(),
       color: newCategoryColor,
     });
+    if (typeof pendo !== 'undefined') {
+      pendo.track('category_updated', {
+        categoryId: editingCategory.id,
+        newCategoryName: newCategoryName.trim(),
+        newCategoryColor: newCategoryColor,
+        nameChanged: editingCategory.name !== newCategoryName.trim(),
+        colorChanged: editingCategory.color !== newCategoryColor,
+      });
+    }
     showToast('Category updated successfully!', 'success');
     resetForm();
     setEditingCategory(null);
@@ -84,7 +100,15 @@ export const CategoriesPage: React.FC = () => {
   const handleDeleteCategory = () => {
     if (!deleteModalCategory) return;
 
+    const tasksReassignedCount = getCategoryTaskCount(deleteModalCategory.id);
     deleteCategory(deleteModalCategory.id, reassignCategoryId);
+    if (typeof pendo !== 'undefined') {
+      pendo.track('category_deleted', {
+        deletedCategoryId: deleteModalCategory.id,
+        reassignToCategoryId: reassignCategoryId,
+        tasksReassignedCount,
+      });
+    }
     showToast('Category deleted', 'success');
     setDeleteModalCategory(null);
     setReassignCategoryId('other');

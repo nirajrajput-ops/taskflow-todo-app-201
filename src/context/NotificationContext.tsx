@@ -74,6 +74,13 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   };
 
   const markAllAsRead = () => {
+    if (typeof pendo !== 'undefined') {
+      const unreadCount = notifications.filter(n => !n.read).length;
+      pendo.track('all_notifications_cleared', {
+        notificationCount: notifications.length,
+        unreadCount,
+      });
+    }
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   };
 
@@ -105,6 +112,22 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
               'reminder'
             );
             markReminderTriggered(task.id);
+            if (typeof pendo !== 'undefined') {
+              const dueDateTime = task.dueDate
+                ? new Date(task.dueTime ? `${task.dueDate}T${task.dueTime}` : task.dueDate)
+                : null;
+              const minutesBeforeDue = dueDateTime
+                ? Math.round((dueDateTime.getTime() - Date.now()) / 60000)
+                : null;
+              pendo.track('reminder_triggered', {
+                taskId: task.id,
+                taskTitle: task.title,
+                reminderType: task.reminder,
+                dueDate: task.dueDate,
+                dueTime: task.dueTime,
+                minutesBeforeDue,
+              });
+            }
           }
 
           // Check for overdue (only notify once per task per session)
@@ -119,6 +142,23 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
                 `Task "${task.title}" is overdue!`,
                 'overdue'
               );
+              if (typeof pendo !== 'undefined') {
+                const dueDateTime = task.dueDate
+                  ? new Date(task.dueTime ? `${task.dueDate}T${task.dueTime}` : task.dueDate)
+                  : null;
+                const hoursOverdue = dueDateTime
+                  ? Math.round((Date.now() - dueDateTime.getTime()) / 3600000)
+                  : null;
+                pendo.track('overdue_task_detected', {
+                  taskId: task.id,
+                  taskTitle: task.title,
+                  dueDate: task.dueDate,
+                  dueTime: task.dueTime,
+                  priority: task.priority,
+                  categoryId: task.categoryId,
+                  hoursOverdue,
+                });
+              }
             }
           }
         }
