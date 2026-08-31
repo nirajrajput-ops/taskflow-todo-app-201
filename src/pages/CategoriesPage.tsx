@@ -1,49 +1,51 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, FolderOpen } from 'lucide-react';
-import { useTasks } from '../context/TaskContext';
-import { Category } from '../types';
-import { Card } from '../components/common/Card';
-import { Button } from '../components/common/Button';
-import { Input } from '../components/common/Input';
-import { Modal } from '../components/common/Modal';
-import { useToast } from '../components/common/Toast';
-import { validateCategoryName } from '../utils/validators';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Plus, Edit, Trash2, FolderOpen } from "lucide-react";
+import { useTasks } from "../context/TaskContext";
+import { Category } from "../types";
+import { Card } from "../components/common/Card";
+import { Button } from "../components/common/Button";
+import { Input } from "../components/common/Input";
+import { Modal } from "../components/common/Modal";
+import { useToast } from "../components/common/Toast";
+import { validateCategoryName } from "../utils/validators";
 
 export const CategoriesPage: React.FC = () => {
   const navigate = useNavigate();
-  const { categories, tasks, addCategory, updateCategory, deleteCategory } = useTasks();
+  const { categories, tasks, addCategory, updateCategory, deleteCategory } =
+    useTasks();
   const { showToast } = useToast();
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [deleteModalCategory, setDeleteModalCategory] = useState<Category | null>(null);
-  const [reassignCategoryId, setReassignCategoryId] = useState<string>('other');
+  const [deleteModalCategory, setDeleteModalCategory] =
+    useState<Category | null>(null);
+  const [reassignCategoryId, setReassignCategoryId] = useState<string>("other");
 
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [newCategoryColor, setNewCategoryColor] = useState('#3B82F6');
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryColor, setNewCategoryColor] = useState("#3B82F6");
   const [formError, setFormError] = useState<string | null>(null);
 
   const colorOptions = [
-    '#3B82F6', // Blue
-    '#10B981', // Green
-    '#F59E0B', // Yellow
-    '#EF4444', // Red
-    '#8B5CF6', // Purple
-    '#EC4899', // Pink
-    '#14B8A6', // Teal
-    '#F97316', // Orange
-    '#6B7280', // Gray
+    "#3B82F6", // Blue
+    "#10B981", // Green
+    "#F59E0B", // Yellow
+    "#EF4444", // Red
+    "#8B5CF6", // Purple
+    "#EC4899", // Pink
+    "#14B8A6", // Teal
+    "#F97316", // Orange
+    "#6B7280", // Gray
   ];
 
   const getCategoryTaskCount = (categoryId: string) => {
-    return tasks.filter(t => t.categoryId === categoryId).length;
+    return tasks.filter((t) => t.categoryId === categoryId).length;
   };
 
   const handleAddCategory = () => {
     const errors = validateCategoryName(
       newCategoryName,
-      categories.map(c => c.name)
+      categories.map((c) => c.name),
     );
 
     if (errors.length > 0) {
@@ -52,7 +54,13 @@ export const CategoriesPage: React.FC = () => {
     }
 
     addCategory(newCategoryName.trim(), newCategoryColor);
-    showToast('Category created successfully!', 'success');
+    if (typeof pendo !== "undefined") {
+      pendo.track("category_created", {
+        category_name: newCategoryName.trim(),
+        color: newCategoryColor,
+      });
+    }
+    showToast("Category created successfully!", "success");
     resetForm();
     setShowAddModal(false);
   };
@@ -60,10 +68,12 @@ export const CategoriesPage: React.FC = () => {
   const handleUpdateCategory = () => {
     if (!editingCategory) return;
 
-    const otherCategories = categories.filter(c => c.id !== editingCategory.id);
+    const otherCategories = categories.filter(
+      (c) => c.id !== editingCategory.id,
+    );
     const errors = validateCategoryName(
       newCategoryName,
-      otherCategories.map(c => c.name)
+      otherCategories.map((c) => c.name),
     );
 
     if (errors.length > 0) {
@@ -76,7 +86,15 @@ export const CategoriesPage: React.FC = () => {
       name: newCategoryName.trim(),
       color: newCategoryColor,
     });
-    showToast('Category updated successfully!', 'success');
+    if (typeof pendo !== "undefined") {
+      pendo.track("category_updated", {
+        category_name: newCategoryName.trim(),
+        color: newCategoryColor,
+        is_name_changed: newCategoryName.trim() !== editingCategory.name,
+        is_color_changed: newCategoryColor !== editingCategory.color,
+      });
+    }
+    showToast("Category updated successfully!", "success");
     resetForm();
     setEditingCategory(null);
   };
@@ -84,15 +102,24 @@ export const CategoriesPage: React.FC = () => {
   const handleDeleteCategory = () => {
     if (!deleteModalCategory) return;
 
+    const reassignedTaskCount = tasks.filter(
+      (t) => t.categoryId === deleteModalCategory.id,
+    ).length;
     deleteCategory(deleteModalCategory.id, reassignCategoryId);
-    showToast('Category deleted', 'success');
+    if (typeof pendo !== "undefined") {
+      pendo.track("category_deleted", {
+        reassigned_task_count: reassignedTaskCount,
+        reassign_to_category_id: reassignCategoryId,
+      });
+    }
+    showToast("Category deleted", "success");
     setDeleteModalCategory(null);
-    setReassignCategoryId('other');
+    setReassignCategoryId("other");
   };
 
   const resetForm = () => {
-    setNewCategoryName('');
-    setNewCategoryColor('#3B82F6');
+    setNewCategoryName("");
+    setNewCategoryColor("#3B82F6");
     setFormError(null);
   };
 
@@ -131,7 +158,7 @@ export const CategoriesPage: React.FC = () => {
 
       {/* Categories Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {categories.map(category => {
+        {categories.map((category) => {
           const taskCount = getCategoryTaskCount(category.id);
 
           return (
@@ -148,9 +175,11 @@ export const CategoriesPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <h3 className="font-medium text-gray-900">{category.name}</h3>
+                    <h3 className="font-medium text-gray-900">
+                      {category.name}
+                    </h3>
                     <p className="text-sm text-gray-500">
-                      {taskCount} task{taskCount !== 1 ? 's' : ''}
+                      {taskCount} task{taskCount !== 1 ? "s" : ""}
                     </p>
                   </div>
                 </div>
@@ -210,7 +239,7 @@ export const CategoriesPage: React.FC = () => {
           <Input
             label="Category Name"
             value={newCategoryName}
-            onChange={e => {
+            onChange={(e) => {
               setNewCategoryName(e.target.value);
               setFormError(null);
             }}
@@ -224,15 +253,15 @@ export const CategoriesPage: React.FC = () => {
               Color
             </label>
             <div className="flex flex-wrap gap-2">
-              {colorOptions.map(color => (
+              {colorOptions.map((color) => (
                 <button
                   key={color}
                   type="button"
                   onClick={() => setNewCategoryColor(color)}
                   className={`w-8 h-8 rounded-full transition-transform ${
                     newCategoryColor === color
-                      ? 'ring-2 ring-offset-2 ring-blue-500 scale-110'
-                      : 'hover:scale-110'
+                      ? "ring-2 ring-offset-2 ring-blue-500 scale-110"
+                      : "hover:scale-110"
                   }`}
                   style={{ backgroundColor: color }}
                 />
@@ -260,7 +289,7 @@ export const CategoriesPage: React.FC = () => {
           <Input
             label="Category Name"
             value={newCategoryName}
-            onChange={e => {
+            onChange={(e) => {
               setNewCategoryName(e.target.value);
               setFormError(null);
             }}
@@ -274,15 +303,15 @@ export const CategoriesPage: React.FC = () => {
               Color
             </label>
             <div className="flex flex-wrap gap-2">
-              {colorOptions.map(color => (
+              {colorOptions.map((color) => (
                 <button
                   key={color}
                   type="button"
                   onClick={() => setNewCategoryColor(color)}
                   className={`w-8 h-8 rounded-full transition-transform ${
                     newCategoryColor === color
-                      ? 'ring-2 ring-offset-2 ring-blue-500 scale-110'
-                      : 'hover:scale-110'
+                      ? "ring-2 ring-offset-2 ring-blue-500 scale-110"
+                      : "hover:scale-110"
                   }`}
                   style={{ backgroundColor: color }}
                 />
@@ -299,7 +328,10 @@ export const CategoriesPage: React.FC = () => {
         title="Delete Category"
         footer={
           <div className="flex justify-end gap-3">
-            <Button variant="secondary" onClick={() => setDeleteModalCategory(null)}>
+            <Button
+              variant="secondary"
+              onClick={() => setDeleteModalCategory(null)}
+            >
               Cancel
             </Button>
             <Button variant="danger" onClick={handleDeleteCategory}>
@@ -314,27 +346,29 @@ export const CategoriesPage: React.FC = () => {
             <strong>{deleteModalCategory?.name}</strong>"?
           </p>
 
-          {deleteModalCategory && getCategoryTaskCount(deleteModalCategory.id) > 0 && (
-            <div className="p-3 bg-yellow-50 rounded-lg">
-              <p className="text-sm text-yellow-700 mb-2">
-                This category has {getCategoryTaskCount(deleteModalCategory.id)} task(s).
-                Please select a category to reassign them to:
-              </p>
-              <select
-                value={reassignCategoryId}
-                onChange={e => setReassignCategoryId(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {categories
-                  .filter(c => c.id !== deleteModalCategory.id)
-                  .map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-          )}
+          {deleteModalCategory &&
+            getCategoryTaskCount(deleteModalCategory.id) > 0 && (
+              <div className="p-3 bg-yellow-50 rounded-lg">
+                <p className="text-sm text-yellow-700 mb-2">
+                  This category has{" "}
+                  {getCategoryTaskCount(deleteModalCategory.id)} task(s). Please
+                  select a category to reassign them to:
+                </p>
+                <select
+                  value={reassignCategoryId}
+                  onChange={(e) => setReassignCategoryId(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {categories
+                    .filter((c) => c.id !== deleteModalCategory.id)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )}
 
           <p className="text-sm text-gray-500">This action cannot be undone.</p>
         </div>
