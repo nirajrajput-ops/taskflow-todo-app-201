@@ -1,11 +1,11 @@
-import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { useTasks } from '../context/TaskContext';
-import { Task } from '../types';
-import { TaskForm } from '../components/tasks/TaskForm';
-import { Card } from '../components/common/Card';
-import { useToast } from '../components/common/Toast';
+import React from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { useTasks } from "../context/TaskContext";
+import { Task } from "../types";
+import { TaskForm } from "../components/tasks/TaskForm";
+import { Card } from "../components/common/Card";
+import { useToast } from "../components/common/Toast";
 
 export const TaskFormPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -20,12 +20,14 @@ export const TaskFormPage: React.FC = () => {
   if (isEdit && !existingTask) {
     return (
       <div className="text-center py-12">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Task Not Found</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          Task Not Found
+        </h1>
         <p className="text-gray-500 mb-4">
           The task you're trying to edit doesn't exist or has been deleted.
         </p>
         <button
-          onClick={() => navigate('/tasks')}
+          onClick={() => navigate("/tasks")}
           className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
         >
           Go to Tasks
@@ -35,7 +37,10 @@ export const TaskFormPage: React.FC = () => {
   }
 
   const handleSubmit = (
-    taskData: Omit<Task, 'id' | 'createdAt' | 'updatedAt' | 'completedAt' | 'reminderTriggered'>
+    taskData: Omit<
+      Task,
+      "id" | "createdAt" | "updatedAt" | "completedAt" | "reminderTriggered"
+    >,
   ) => {
     if (isEdit && existingTask) {
       updateTask({
@@ -43,12 +48,31 @@ export const TaskFormPage: React.FC = () => {
         ...taskData,
         updatedAt: new Date().toISOString(),
       });
-      showToast('Task updated successfully!', 'success');
+      pendo.track("task_updated", {
+        priority: taskData.priority,
+        categoryId: taskData.categoryId,
+        has_due_date: !!taskData.dueDate,
+        has_due_time: !!taskData.dueTime,
+        reminder: taskData.reminder,
+        subtask_count: taskData.subtasks.length,
+        description_length: taskData.description.length,
+        task_id: existingTask.id,
+      });
+      showToast("Task updated successfully!", "success");
       navigate(`/tasks/${existingTask.id}`);
     } else {
       addTask(taskData);
-      showToast('Task created successfully!', 'success');
-      navigate('/tasks');
+      pendo.track("task_created", {
+        priority: taskData.priority,
+        categoryId: taskData.categoryId,
+        has_due_date: !!taskData.dueDate,
+        has_due_time: !!taskData.dueTime,
+        reminder: taskData.reminder,
+        subtask_count: taskData.subtasks.length,
+        description_length: taskData.description.length,
+      });
+      showToast("Task created successfully!", "success");
+      navigate("/tasks");
     }
   };
 
@@ -64,12 +88,12 @@ export const TaskFormPage: React.FC = () => {
         </button>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            {isEdit ? 'Edit Task' : 'Create New Task'}
+            {isEdit ? "Edit Task" : "Create New Task"}
           </h1>
           <p className="text-gray-500 mt-1">
             {isEdit
-              ? 'Update the task details below'
-              : 'Fill in the details to create a new task'}
+              ? "Update the task details below"
+              : "Fill in the details to create a new task"}
           </p>
         </div>
       </div>
