@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Edit,
@@ -10,19 +10,25 @@ import {
   CheckCircle,
   Circle,
   Clock,
-} from 'lucide-react';
-import { useTasks } from '../context/TaskContext';
-import { Button } from '../components/common/Button';
-import { Card } from '../components/common/Card';
-import { ConfirmModal } from '../components/common/Modal';
-import { SubtaskItem } from '../components/tasks/SubtaskItem';
-import { useToast } from '../components/common/Toast';
-import { formatDate, isOverdue, getRelativeDueDate } from '../utils/dateUtils';
+} from "lucide-react";
+import { useTasks } from "../context/TaskContext";
+import { Button } from "../components/common/Button";
+import { Card } from "../components/common/Card";
+import { ConfirmModal } from "../components/common/Modal";
+import { SubtaskItem } from "../components/tasks/SubtaskItem";
+import { useToast } from "../components/common/Toast";
+import { formatDate, isOverdue, getRelativeDueDate } from "../utils/dateUtils";
 
 export const TaskDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getTaskById, getCategoryById, toggleTaskStatus, toggleSubtask, deleteTask } = useTasks();
+  const {
+    getTaskById,
+    getCategoryById,
+    toggleTaskStatus,
+    toggleSubtask,
+    deleteTask,
+  } = useTasks();
   const { showToast } = useToast();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
@@ -32,11 +38,13 @@ export const TaskDetailPage: React.FC = () => {
   if (!task) {
     return (
       <div className="text-center py-12">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Task Not Found</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          Task Not Found
+        </h1>
         <p className="text-gray-500 mb-4">
           The task you're looking for doesn't exist or has been deleted.
         </p>
-        <Button onClick={() => navigate('/tasks')}>Go to Tasks</Button>
+        <Button onClick={() => navigate("/tasks")}>Go to Tasks</Button>
       </div>
     );
   }
@@ -44,23 +52,23 @@ export const TaskDetailPage: React.FC = () => {
   const overdue = isOverdue(task.dueDate, task.dueTime, task.status);
 
   const priorityStyles = {
-    high: 'bg-red-100 text-red-700',
-    medium: 'bg-yellow-100 text-yellow-700',
-    low: 'bg-gray-100 text-gray-700',
+    high: "bg-red-100 text-red-700",
+    medium: "bg-yellow-100 text-yellow-700",
+    low: "bg-gray-100 text-gray-700",
   };
 
   const reminderLabels = {
-    none: 'No reminder',
-    '15min': '15 minutes before',
-    '1hour': '1 hour before',
-    '1day': '1 day before',
+    none: "No reminder",
+    "15min": "15 minutes before",
+    "1hour": "1 hour before",
+    "1day": "1 day before",
   };
 
   const handleToggleStatus = () => {
     toggleTaskStatus(task.id);
     showToast(
-      task.status === 'pending' ? 'Task completed!' : 'Task marked as pending',
-      'success'
+      task.status === "pending" ? "Task completed!" : "Task marked as pending",
+      "success",
     );
   };
 
@@ -69,12 +77,21 @@ export const TaskDetailPage: React.FC = () => {
   };
 
   const handleDelete = () => {
+    if (typeof pendo !== "undefined") {
+      pendo.track("task_deleted", {
+        task_status: task.status,
+        priority: task.priority,
+        categoryId: task.categoryId,
+        subtask_count: task.subtasks.length,
+        had_due_date: !!task.dueDate,
+      });
+    }
     deleteTask(task.id);
-    showToast('Task deleted', 'success');
-    navigate('/tasks');
+    showToast("Task deleted", "success");
+    navigate("/tasks");
   };
 
-  const completedSubtasks = task.subtasks.filter(s => s.completed).length;
+  const completedSubtasks = task.subtasks.filter((s) => s.completed).length;
   const subtaskProgress =
     task.subtasks.length > 0
       ? Math.round((completedSubtasks / task.subtasks.length) * 100)
@@ -94,7 +111,10 @@ export const TaskDetailPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">Task Details</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="secondary" onClick={() => navigate(`/tasks/${task.id}/edit`)}>
+          <Button
+            variant="secondary"
+            onClick={() => navigate(`/tasks/${task.id}/edit`)}
+          >
             <Edit className="h-4 w-4 mr-1" />
             Edit
           </Button>
@@ -114,25 +134,34 @@ export const TaskDetailPage: React.FC = () => {
             className={`
               flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium
               transition-colors cursor-pointer
-              ${task.status === 'completed'
-                ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                : overdue
-                ? 'bg-red-100 text-red-700 hover:bg-red-200'
-                : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
+              ${
+                task.status === "completed"
+                  ? "bg-green-100 text-green-700 hover:bg-green-200"
+                  : overdue
+                    ? "bg-red-100 text-red-700 hover:bg-red-200"
+                    : "bg-yellow-100 text-yellow-700 hover:bg-yellow-200"
               }
             `}
           >
-            {task.status === 'completed' ? (
+            {task.status === "completed" ? (
               <CheckCircle className="h-4 w-4" />
             ) : (
               <Circle className="h-4 w-4" />
             )}
-            {task.status === 'completed' ? 'Completed' : overdue ? 'Overdue' : 'Pending'}
+            {task.status === "completed"
+              ? "Completed"
+              : overdue
+                ? "Overdue"
+                : "Pending"}
           </button>
 
-          <span className={`px-3 py-1.5 rounded-full text-sm font-medium ${priorityStyles[task.priority]}`}>
+          <span
+            className={`px-3 py-1.5 rounded-full text-sm font-medium ${priorityStyles[task.priority]}`}
+          >
             <Flag className="h-3 w-3 inline mr-1" />
-            {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)} Priority
+            {task.priority.charAt(0).toUpperCase() +
+              task.priority.slice(1)}{" "}
+            Priority
           </span>
 
           {category && (
@@ -151,7 +180,9 @@ export const TaskDetailPage: React.FC = () => {
         {/* Title */}
         <h2
           className={`text-xl font-semibold ${
-            task.status === 'completed' ? 'text-gray-400 line-through' : 'text-gray-900'
+            task.status === "completed"
+              ? "text-gray-400 line-through"
+              : "text-gray-900"
           }`}
         >
           {task.title}
@@ -159,20 +190,26 @@ export const TaskDetailPage: React.FC = () => {
 
         {/* Description */}
         {task.description && (
-          <p className="mt-3 text-gray-600 whitespace-pre-wrap">{task.description}</p>
+          <p className="mt-3 text-gray-600 whitespace-pre-wrap">
+            {task.description}
+          </p>
         )}
 
         {/* Meta Info Grid */}
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* Due Date */}
           <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-            <Calendar className={`h-5 w-5 ${overdue ? 'text-red-500' : 'text-gray-400'}`} />
+            <Calendar
+              className={`h-5 w-5 ${overdue ? "text-red-500" : "text-gray-400"}`}
+            />
             <div>
               <p className="text-xs text-gray-500">Due Date</p>
-              <p className={`text-sm font-medium ${overdue ? 'text-red-600' : 'text-gray-900'}`}>
+              <p
+                className={`text-sm font-medium ${overdue ? "text-red-600" : "text-gray-900"}`}
+              >
                 {task.dueDate
                   ? getRelativeDueDate(task.dueDate, task.dueTime, task.status)
-                  : 'No due date'}
+                  : "No due date"}
               </p>
             </div>
           </div>
@@ -219,7 +256,7 @@ export const TaskDetailPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              {task.subtasks.map(subtask => (
+              {task.subtasks.map((subtask) => (
                 <SubtaskItem
                   key={subtask.id}
                   subtask={subtask}
@@ -233,7 +270,7 @@ export const TaskDetailPage: React.FC = () => {
         )}
 
         {/* Completion Info */}
-        {task.status === 'completed' && task.completedAt && (
+        {task.status === "completed" && task.completedAt && (
           <div className="mt-6 p-3 bg-green-50 rounded-lg">
             <p className="text-sm text-green-700">
               <CheckCircle className="h-4 w-4 inline mr-2" />

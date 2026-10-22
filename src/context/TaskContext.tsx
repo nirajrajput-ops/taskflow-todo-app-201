@@ -1,7 +1,15 @@
-import React, { createContext, useContext, useReducer, useEffect, useRef, ReactNode } from 'react';
-import { v4 as uuidv4 } from 'uuid';
-import { Task, Category } from '../types';
-import { storage } from '../utils/storage';
+import React, {
+  createContext,
+  useContext,
+  useReducer,
+  useEffect,
+  useRef,
+  ReactNode,
+} from "react";
+import { v4 as uuidv4 } from "uuid";
+import { Task, Category } from "../types";
+import { storage } from "../utils/storage";
+import { isOverdue } from "../utils/dateUtils";
 
 interface TaskState {
   tasks: Task[];
@@ -9,50 +17,55 @@ interface TaskState {
 }
 
 type TaskAction =
-  | { type: 'SET_TASKS'; payload: Task[] }
-  | { type: 'ADD_TASK'; payload: Task }
-  | { type: 'UPDATE_TASK'; payload: Task }
-  | { type: 'DELETE_TASK'; payload: string }
-  | { type: 'TOGGLE_TASK_STATUS'; payload: string }
-  | { type: 'TOGGLE_SUBTASK'; payload: { taskId: string; subtaskId: string } }
-  | { type: 'MARK_REMINDER_TRIGGERED'; payload: string }
-  | { type: 'SET_CATEGORIES'; payload: Category[] }
-  | { type: 'ADD_CATEGORY'; payload: Category }
-  | { type: 'UPDATE_CATEGORY'; payload: Category }
-  | { type: 'DELETE_CATEGORY'; payload: { categoryId: string; reassignTo: string } };
+  | { type: "SET_TASKS"; payload: Task[] }
+  | { type: "ADD_TASK"; payload: Task }
+  | { type: "UPDATE_TASK"; payload: Task }
+  | { type: "DELETE_TASK"; payload: string }
+  | { type: "TOGGLE_TASK_STATUS"; payload: string }
+  | { type: "TOGGLE_SUBTASK"; payload: { taskId: string; subtaskId: string } }
+  | { type: "MARK_REMINDER_TRIGGERED"; payload: string }
+  | { type: "SET_CATEGORIES"; payload: Category[] }
+  | { type: "ADD_CATEGORY"; payload: Category }
+  | { type: "UPDATE_CATEGORY"; payload: Category }
+  | {
+      type: "DELETE_CATEGORY";
+      payload: { categoryId: string; reassignTo: string };
+    };
 
 const taskReducer = (state: TaskState, action: TaskAction): TaskState => {
   switch (action.type) {
-    case 'SET_TASKS':
+    case "SET_TASKS":
       return { ...state, tasks: action.payload };
 
-    case 'ADD_TASK':
+    case "ADD_TASK":
       return { ...state, tasks: [action.payload, ...state.tasks] };
 
-    case 'UPDATE_TASK':
+    case "UPDATE_TASK":
       return {
         ...state,
-        tasks: state.tasks.map(task =>
-          task.id === action.payload.id ? action.payload : task
+        tasks: state.tasks.map((task) =>
+          task.id === action.payload.id ? action.payload : task,
         ),
       };
 
-    case 'DELETE_TASK':
+    case "DELETE_TASK":
       return {
         ...state,
-        tasks: state.tasks.filter(task => task.id !== action.payload),
+        tasks: state.tasks.filter((task) => task.id !== action.payload),
       };
 
-    case 'TOGGLE_TASK_STATUS': {
+    case "TOGGLE_TASK_STATUS": {
       return {
         ...state,
-        tasks: state.tasks.map(task => {
+        tasks: state.tasks.map((task) => {
           if (task.id === action.payload) {
-            const newStatus = task.status === 'pending' ? 'completed' : 'pending';
+            const newStatus =
+              task.status === "pending" ? "completed" : "pending";
             return {
               ...task,
               status: newStatus,
-              completedAt: newStatus === 'completed' ? new Date().toISOString() : null,
+              completedAt:
+                newStatus === "completed" ? new Date().toISOString() : null,
               updatedAt: new Date().toISOString(),
             };
           }
@@ -61,17 +74,17 @@ const taskReducer = (state: TaskState, action: TaskAction): TaskState => {
       };
     }
 
-    case 'TOGGLE_SUBTASK': {
+    case "TOGGLE_SUBTASK": {
       return {
         ...state,
-        tasks: state.tasks.map(task => {
+        tasks: state.tasks.map((task) => {
           if (task.id === action.payload.taskId) {
             return {
               ...task,
-              subtasks: task.subtasks.map(subtask =>
+              subtasks: task.subtasks.map((subtask) =>
                 subtask.id === action.payload.subtaskId
                   ? { ...subtask, completed: !subtask.completed }
-                  : subtask
+                  : subtask,
               ),
               updatedAt: new Date().toISOString(),
             };
@@ -81,37 +94,43 @@ const taskReducer = (state: TaskState, action: TaskAction): TaskState => {
       };
     }
 
-    case 'MARK_REMINDER_TRIGGERED':
+    case "MARK_REMINDER_TRIGGERED":
       return {
         ...state,
-        tasks: state.tasks.map(task =>
+        tasks: state.tasks.map((task) =>
           task.id === action.payload
-            ? { ...task, reminderTriggered: true, updatedAt: new Date().toISOString() }
-            : task
+            ? {
+                ...task,
+                reminderTriggered: true,
+                updatedAt: new Date().toISOString(),
+              }
+            : task,
         ),
       };
 
-    case 'SET_CATEGORIES':
+    case "SET_CATEGORIES":
       return { ...state, categories: action.payload };
 
-    case 'ADD_CATEGORY':
+    case "ADD_CATEGORY":
       return { ...state, categories: [...state.categories, action.payload] };
 
-    case 'UPDATE_CATEGORY':
+    case "UPDATE_CATEGORY":
       return {
         ...state,
-        categories: state.categories.map(cat =>
-          cat.id === action.payload.id ? action.payload : cat
+        categories: state.categories.map((cat) =>
+          cat.id === action.payload.id ? action.payload : cat,
         ),
       };
 
-    case 'DELETE_CATEGORY': {
+    case "DELETE_CATEGORY": {
       const { categoryId, reassignTo } = action.payload;
       return {
         ...state,
-        categories: state.categories.filter(cat => cat.id !== categoryId),
-        tasks: state.tasks.map(task =>
-          task.categoryId === categoryId ? { ...task, categoryId: reassignTo } : task
+        categories: state.categories.filter((cat) => cat.id !== categoryId),
+        tasks: state.tasks.map((task) =>
+          task.categoryId === categoryId
+            ? { ...task, categoryId: reassignTo }
+            : task,
         ),
       };
     }
@@ -124,7 +143,12 @@ const taskReducer = (state: TaskState, action: TaskAction): TaskState => {
 interface TaskContextValue {
   tasks: Task[];
   categories: Category[];
-  addTask: (taskData: Omit<Task, 'id' | 'createdAt' | 'updatedAt' | 'completedAt' | 'reminderTriggered'>) => void;
+  addTask: (
+    taskData: Omit<
+      Task,
+      "id" | "createdAt" | "updatedAt" | "completedAt" | "reminderTriggered"
+    >,
+  ) => void;
   updateTask: (task: Task) => void;
   deleteTask: (taskId: string) => void;
   toggleTaskStatus: (taskId: string) => void;
@@ -147,7 +171,9 @@ const getInitialState = (): TaskState => {
   };
 };
 
-export const TaskProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const TaskProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
   const [state, dispatch] = useReducer(taskReducer, null, getInitialState);
   const isFirstRender = useRef(true);
 
@@ -165,7 +191,12 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     storage.setCategories(state.categories);
   }, [state.categories]);
 
-  const addTask = (taskData: Omit<Task, 'id' | 'createdAt' | 'updatedAt' | 'completedAt' | 'reminderTriggered'>) => {
+  const addTask = (
+    taskData: Omit<
+      Task,
+      "id" | "createdAt" | "updatedAt" | "completedAt" | "reminderTriggered"
+    >,
+  ) => {
     const now = new Date().toISOString();
     const newTask: Task = {
       ...taskData,
@@ -175,32 +206,55 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       completedAt: null,
       reminderTriggered: false,
     };
-    dispatch({ type: 'ADD_TASK', payload: newTask });
+    dispatch({ type: "ADD_TASK", payload: newTask });
   };
 
   const updateTask = (task: Task) => {
     const updatedTask = { ...task, updatedAt: new Date().toISOString() };
-    dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
+    dispatch({ type: "UPDATE_TASK", payload: updatedTask });
   };
 
   const deleteTask = (taskId: string) => {
-    dispatch({ type: 'DELETE_TASK', payload: taskId });
+    dispatch({ type: "DELETE_TASK", payload: taskId });
   };
 
   const toggleTaskStatus = (taskId: string) => {
-    dispatch({ type: 'TOGGLE_TASK_STATUS', payload: taskId });
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (task && typeof pendo !== "undefined") {
+      if (task.status === "pending") {
+        const completedSubtasks = task.subtasks.filter(
+          (s) => s.completed,
+        ).length;
+        pendo.track("task_completed", {
+          priority: task.priority,
+          categoryId: task.categoryId,
+          was_overdue: isOverdue(task.dueDate, task.dueTime, task.status),
+          had_due_date: !!task.dueDate,
+          subtask_count: task.subtasks.length,
+          completed_subtask_count: completedSubtasks,
+          reminder: task.reminder,
+        });
+      } else {
+        pendo.track("task_reopened", {
+          priority: task.priority,
+          categoryId: task.categoryId,
+          had_due_date: !!task.dueDate,
+        });
+      }
+    }
+    dispatch({ type: "TOGGLE_TASK_STATUS", payload: taskId });
   };
 
   const toggleSubtask = (taskId: string, subtaskId: string) => {
-    dispatch({ type: 'TOGGLE_SUBTASK', payload: { taskId, subtaskId } });
+    dispatch({ type: "TOGGLE_SUBTASK", payload: { taskId, subtaskId } });
   };
 
   const markReminderTriggered = (taskId: string) => {
-    dispatch({ type: 'MARK_REMINDER_TRIGGERED', payload: taskId });
+    dispatch({ type: "MARK_REMINDER_TRIGGERED", payload: taskId });
   };
 
   const getTaskById = (taskId: string) => {
-    return state.tasks.find(task => task.id === taskId);
+    return state.tasks.find((task) => task.id === taskId);
   };
 
   const addCategory = (name: string, color: string) => {
@@ -210,19 +264,19 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       color,
       isDefault: false,
     };
-    dispatch({ type: 'ADD_CATEGORY', payload: newCategory });
+    dispatch({ type: "ADD_CATEGORY", payload: newCategory });
   };
 
   const updateCategory = (category: Category) => {
-    dispatch({ type: 'UPDATE_CATEGORY', payload: category });
+    dispatch({ type: "UPDATE_CATEGORY", payload: category });
   };
 
   const deleteCategory = (categoryId: string, reassignTo: string) => {
-    dispatch({ type: 'DELETE_CATEGORY', payload: { categoryId, reassignTo } });
+    dispatch({ type: "DELETE_CATEGORY", payload: { categoryId, reassignTo } });
   };
 
   const getCategoryById = (categoryId: string) => {
-    return state.categories.find(cat => cat.id === categoryId);
+    return state.categories.find((cat) => cat.id === categoryId);
   };
 
   return (
@@ -251,7 +305,7 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 export const useTasks = (): TaskContextValue => {
   const context = useContext(TaskContext);
   if (!context) {
-    throw new Error('useTasks must be used within a TaskProvider');
+    throw new Error("useTasks must be used within a TaskProvider");
   }
   return context;
 };
